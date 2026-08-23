@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Freesle — кликер + казино</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #030509;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 8px;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 420px;
+            width: 100%;
+            background: radial-gradient(circle at 50% 0%, #0d1422, #020408 95%);
+            border-radius: 40px;
+            padding: 20px 16px 24px;
+            border: 1px solid #1a2238;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.98);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 12px;
+            background: #0a0e18;
+            border-radius: 30px;
+            padding: 4px;
+            border: 1px solid #1a2238;
+        }
+        .tab {
+            flex: 1;
+            padding: 8px 0;
+            text-align: center;
+            font-weight: 700;
+            font-size: 12px;
+            color: #5a6a8a;
+            cursor: pointer;
+            border-radius: 30px;
+            transition: all 0.2s;
+            background: transparent;
+            border: none;
+        }
+        .tab.active {
+            background: #1a2a46;
+            color: #fbbf24;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.06);
+        }
+        .tab:active { transform: scale(0.96); }
+
+        .page { display: none; }
+        .page.active { display: block; }
+
+        .balance-wrap {
+            text-align: center;
+            padding: 4px 0 0;
+        }
+        .balance {
+            font-size: 38px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, #f7d875, #eab308);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .balance-label {
+            font-size: 10px;
+            color: #3a4a66;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: -4px;
+        }
+
+        .cas-wrap {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0b111f;
+            border: 1px solid #1a2238;
+            border-radius: 30px;
+            padding: 4px 14px;
+            margin: 4px 0 8px;
+        }
+        .cas-balance {
+            font-weight: 700;
+            color: #fbbf24;
+            font-size: 15px;
+        }
+        .cas-timer {
+            font-size: 11px;
+            color: #5a6a8a;
+            font-weight: 600;
+        }
+        .cas-btn {
+            background: #1a2a46;
+            border: none;
+            color: #fbbf24;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.2s;
+        }
+        .cas-btn:active { transform: scale(0.94); }
+        .cas-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2px;
+        }
+        .level-badge {
+            background: rgba(255,215,0,0.06);
+            border: 1px solid #fbbf24;
+            padding: 4px 14px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 13px;
+            color: #fbbf24;
+        }
+        .level-badge span { color: #fff; }
+        .title-badge {
+            border-color: #1f2a44;
+            color: #5a6a8a;
+            font-weight: 600;
+            letter-spacing: 2px;
+            font-size: 12px;
+            padding: 4px 12px;
+        }
+
+        .progress-wrap {
+            margin: 8px 0 10px;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #0b111f;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid #1a2238;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #fbbf24, #f59e0b);
+            border-radius: 20px;
+            transition: width 0.15s ease;
+        }
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 9px;
+            color: #2a3a55;
+            margin-top: 2px;
+            padding: 0 2px;
+        }
+
+        .coin-scene {
+            perspective: 900px;
+            display: flex;
+            justify-content: center;
+            margin: 4px 0 4px;
+            height: 190px;
+            align-items: center;
+            cursor: pointer;
+            touch-action: none;
+            position: relative;
+        }
+        .coin-hitbox {
+            width: 190px;
+            height: 190px;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            cursor: pointer;
+        }
+        .coin-3d {
+            width: 170px;
+            height: 170px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.08s ease;
+            border-radius: 50%;
+        }
+        .coin-3d.flip {
+            animation: coinFlipY 1s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+        @keyframes coinFlipY {
+            0% { transform: rotateY(0deg) scale(1); }
+            50% { transform: rotateY(180deg) scale(1.05); }
+            100% { transform: rotateY(360deg) scale(1); }
+        }
+        .coin-3d.spin {
+            animation: spinSlow 12s linear infinite;
+        }
+        @keyframes spinSlow {
+            0% { transform: rotateY(0deg); }
+            100% { transform: rotateY(360deg); }
+        }
+        .coin-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid rgba(255,215,0,0.12);
+            transition: all 0.3s;
+            overflow: hidden;
+            box-shadow: inset 0 -12px 40px rgba(0,0,0,0.9);
+        }
+        .coin-edge {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            transform: translateZ(-6px);
+            background: inherit;
+            filter: brightness(0.25);
+            box-shadow: 0 0 40px rgba(0,0,0,0.8);
+        }
+        .coin-face.back {
+            transform: rotateY(180deg);
+            background: #0b111f;
+            border-color: #1a2238;
+        }
+        .coin-face.back .back-icon {
+            font-size: 60px;
+            opacity: 0.12;
+        }
+        .logo-f {
+            font-size: 56px;
+            font-weight: 900;
+            font-family: 'Inter', sans-serif;
+            text-shadow: 0 4px 30px rgba(0,0,0,0.8), 0 0 60px rgba(255,215,0,0.04);
+            line-height: 1;
+            letter-spacing: -4px;
+            transition: all 0.3s;
+            transform: translateZ(4px);
+        }
+        .logo-sub {
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            color: rgba(255,255,255,0.15);
+            text-transform: uppercase;
+            margin-top: -4px;
+            transform: translateZ(4px);
+        }
+        .coin-power-badge {
+            position: absolute;
+            bottom: 18px;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(8px);
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 800;
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.03);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+            transform: translateZ(4px);
+            text-shadow: 0 0 20px rgba(255,255,255,0.08);
+        }
+        .coin-glow {
+            position: absolute;
+            width: 110%;
+            height: 110%;
+            border-radius: 50%;
+            top: -5%;
+            left: -5%;
+            filter: blur(40px);
+            opacity: 0.1;
+            transition: all 0.5s;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .passive-wrap {
+            display: flex;
+            justify-content: center;
+            margin: 0 0 6px;
+        }
+        .passive-box {
+            background: rgba(6,78,59,0.07);
+            border: 1px solid #10b981;
+            padding: 4px 16px;
+            border-radius: 40px;
+            font-size: 12px;
+            color: #6ee7b7;
+            font-weight: 600;
+            backdrop-filter: blur(4px);
+        }
+        .passive-box span {
+            font-weight: 800;
+            color: #34d399;
+        }
+
+        .shop-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin: 8px 0 10px;
+        }
+        .shop-item {
+            background: #0b111f;
+            border: 1px solid #1a2238;
+            border-radius: 14px;
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .shop-item.can-afford {
+            background: #1a2a46;
+            border-color: #2a3a66;
+            box-shadow: 0 0 40px rgba(255,215,0,0.08);
+        }
+        .shop-item:active { transform: scale(0.97); }
+        .shop-item .info { display: flex; flex-direction: column; }
+        .shop-item .name { font-weight: 700; font-size: 13px; color: #c8d0e0; }
+        .shop-item .desc { font-size: 10px; color: #5a6a8a; margin-top: 1px; }
+        .shop-item .price {
+            font-weight: 800;
+            color: #fbbf24;
+            font-size: 13px;
+            background: rgba(0,0,0,0.3);
+            padding: 2px 10px;
+            border-radius: 30px;
+            border: 1px solid #1a2a4a;
+        }
+
+        .tools-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #4a5a7a;
+            letter-spacing: 2px;
+            margin: 10px 0 6px;
+            text-transform: uppercase;
+        }
+        .tools-grid {
+            display: flex;
+            gap: 6px;
+        }
+        .tool-btn {
+            flex: 1;
+            background: #0b111f;
+            border: 1px solid #1a2238;
+            border-radius: 14px;
+            padding: 8px 4px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 10px;
+            color: #8a9bb5;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .tool-btn.can-afford {
+            background: #1a2a46;
+            border-color: #2a3a66;
+            box-shadow: 0 0 40px rgba(255,215,0,0.08);
+        }
+        .tool-btn:active:not(.disabled) { transform: scale(0.94); }
+        .tool-btn.disabled { opacity: 0.25; cursor: not-allowed; }
+        .tool-btn .icon { font-size: 18px; display: block; margin-bottom: 2px; }
+        .tool-btn .price-tag {
+            font-size: 8px;
+            color: #fbbf24;
+            background: rgba(0,0,0,0.3);
+            padding: 1px 8px;
+            border-radius: 12px;
+            display: inline-block;
+            margin-top: 2px;
+        }
+        .tool-btn .cooldown {
+            font-size: 9px;
+            color: #4a5a7a;
+            margin-top: 2px;
+            font-weight: 600;
+        }
+        .tool-btn .cooldown.active {
+            color: #fbbf24;
+            font-weight: 700;
+            text-shadow: 0 0 20px rgba(251,191,36,0.4);
+            animation: pulseGold 1s infinite alternate;
+        }
+        @keyframes pulseGold {
+            0% { opacity: 0.7; }
+            100% { opacity: 1; text-shadow: 0 0 30px rgba(251,191,36,0.8); }
+        }
+
+        .casino-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #fbbf24;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+        .casino-sub {
+            text-align: center;
+            font-size: 11px;
+            color: #5a6a8a;
+            margin-bottom: 12px;
+        }
+
+        .game-card {
+            background: #0b111f;
+            border: 1px solid #1a2238;
+            border-radius: 16px;
+            padding: 12px;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+        .game-card .game-name {
+            font-weight: 700;
+            font-size: 14px;
+            color: #c8d0e0;
+            margin-bottom: 4px;
+        }
+        .game-card .game-desc {
+            font-size: 11px;
+            color: #5a6a8a;
+            margin-bottom: 8px;
+        }
+        .game-card .game-controls {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .game-card input {
+            background: #0a0e18;
+            border: 1px solid #1a2238;
+            border-radius: 30px;
+            padding: 4px 10px;
+            color: #fff;
+            font-weight: 600;
+            font-size: 13px;
+            width: 70px;
+            outline: none;
+        }
+        .game-card input:focus { border-color: #fbbf24; }
+        .game-card .btn-game {
+            background: #1a2a46;
+            border: none;
+            color: #fbbf24;
+            font-weight: 700;
+            padding: 4px 14px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .game-card .btn-game:active { transform: scale(0.94); }
+        .game-card .game-result {
+            margin-top: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #8a9bb5;
+        }
+        .game-card .game-result.win { color: #34d399; }
+        .game-card .game-result.lose { color: #ef4444; }
+
+        .rules-block {
+            background: #0b111f;
+            border: 1px solid #1a2238;
+            border-radius: 14px;
+            padding: 10px 12px;
+            margin-top: 8px;
+            font-size: 11px;
+            color: #5a6a8a;
+            line-height: 1.5;
+        }
+        .rules-block strong { color: #fbbf24; }
+
+        .wheel-wrapper {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 0 auto 8px;
+        }
+        #wheelCanvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: #0b111f;
+            border: 2px solid #fbbf24;
+            box-shadow: 0 0 40px rgba(251,191,36,0.1);
+        }
+        .wheel-arrow {
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 24px;
+            color: #fbbf24;
+            text-shadow: 0 0 20px rgba(251,191,36,0.6);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .coin-flip-container {
+            display: flex;
+            justify-content: center;
+            margin: 8px 0;
+            perspective: 500px;
+        }
+        .coin-flip {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #fbbf24, #b45309);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            font-weight: 900;
+            color: #fff;
+            transition: transform 0.6s ease;
+            transform-style: preserve-3d;
+            box-shadow: 0 0 40px rgba(251,191,36,0.2);
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(0.6); }
+            100% { opacity: 0; transform: translateY(-120px) scale(1.3); }
+        }
+
+        /* ===== ПРОФИЛЬ ===== */
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 14px;
+            background: #0b111f;
+            padding: 14px;
+            border-radius: 16px;
+            border: 1px solid #1a2238;
+        }
+        .profile-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #1a2a46, #2a3a66);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 900;
+            color: #fbbf24;
+            flex-shrink: 0;
+            box-shadow: 0 0 30px rgba(251, 191, 36, 0.1);
+            border: 2px solid #2a3a66;
+            transition: all 0.3s;
+        }
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            object-fit: cover;
+        }
+        .profile-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #e5e7eb;
+            flex: 1;
+        }
+        .profile-name small {
+            font-size: 11px;
+            font-weight: 400;
+            color: #5a6a8a;
+            display: block;
+            margin-top: 2px;
+        }
+        .profile-bind-btn {
+            background: #1a2a46;
+            border: 1px solid #fbbf24;
+            color: #fbbf24;
+            font-weight: 700;
+            padding: 4px 14px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .profile-bind-btn:active { transform: scale(0.94); }
+        .profile-bind-btn.bound {
+            border-color: #34d399;
+            color: #34d399;
+            background: transparent;
+            cursor: default;
+            opacity: 0.5;
+        }
+
+        .profile-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+        .profile-stat {
+            background: #070a12;
+            border: 1px solid #1a2238;
+            border-radius: 12px;
+            padding: 10px 4px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .profile-stat .num {
+            font-size: 16px;
+            font-weight: 800;
+            color: #fbbf24;
+            display: block;
+        }
+        .profile-stat .label {
+            font-size: 9px;
+            color: #4a5a7a;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .profile-referral {
+            background: #0b111f;
+            border: 1px solid #1a2238;
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+        }
+        .profile-referral .ref-text {
+            font-size: 12px;
+            color: #8a9bb5;
+        }
+        .profile-referral .ref-text strong {
+            color: #fbbf24;
+        }
+        .profile-referral .ref-btn {
+            background: #1a2a46;
+            border: none;
+            color: #fbbf24;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.2s;
+        }
+        .profile-referral .ref-btn:active { transform: scale(0.94); }
+
+        @media (max-width: 440px) {
+            .coin-3d { width: 150px; height: 150px; }
+            .logo-f { font-size: 44px; }
+            .coin-power-badge { font-size: 14px; bottom: 14px; }
+            .balance { font-size: 32px; }
+            .coin-scene { height: 170px; }
+            .coin-hitbox { width: 170px; height: 170px; }
+            .wheel-wrapper { width: 160px; height: 160px; }
+            .profile-avatar { width: 48px; height: 48px; font-size: 20px; }
+            .profile-name { font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container" id="app">
+    <div class="tabs">
+        <button class="tab active" data-tab="mining">Майнинг</button>
+        <button class="tab" data-tab="casino">Казино</button>
+        <button class="tab" data-tab="profile">Профиль</button>
+    </div>
+
+    <div class="balance-wrap">
+        <div class="balance" id="balanceDisplay">0</div>
+        <div class="balance-label">✦ FRCOIN</div>
+    </div>
+
+    <div class="cas-wrap">
+        <span class="cas-balance">🪙 <span id="casDisplay">0</span> C</span>
+        <span class="cas-timer" id="casTimer">⏳ --</span>
+        <button class="cas-btn" id="casClaimBtn" disabled>Забрать</button>
+    </div>
+
+    <!-- ===== МАЙНИНГ ===== -->
+    <div class="page active" id="page-mining">
+        <div class="header">
+            <div class="level-badge">🏆 Ур. <span id="levelDisplay">1</span></div>
+            <div class="level-badge title-badge">✦ Freesle</div>
+        </div>
+        <div class="progress-wrap">
+            <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+            <div class="progress-label">
+                <span id="progressFrom">0</span>
+                <span id="progressTo">100</span>
+            </div>
+        </div>
+        <div class="coin-scene" id="coinScene">
+            <div class="coin-hitbox" id="coinHitbox"></div>
+            <div class="coin-3d" id="coin3d">
+                <div class="coin-glow" id="coinGlow"></div>
+                <div class="coin-edge"></div>
+                <div class="coin-face" id="coinFront">
+                    <div class="logo-f" id="logoF">F</div>
+                    <div class="logo-sub">Freesle</div>
+                    <div class="coin-power-badge" id="coinPower">+1</div>
+                </div>
+                <div class="coin-face back">
+                    <div class="back-icon" id="backIcon">✦</div>
+                </div>
+            </div>
+        </div>
+        <div class="passive-wrap">
+            <div class="passive-box">⚡ Пассивно: <span id="passiveDisplay">0</span> FRCOIN/сек</div>
+        </div>
+        <div class="shop-grid" id="shopContainer"></div>
+        <div class="tools-title">🧰 Инструменты</div>
+        <div class="tools-grid">
+            <div class="tool-btn" id="btnCoffee">
+                <span class="icon">☕</span> Кофе
+                <span class="price-tag" id="coffeePrice">0</span>
+                <div class="cooldown" id="coffeeCd">готов</div>
+            </div>
+            <div class="tool-btn" id="btnInergia">
+                <span class="icon">⚡</span> Инергия
+                <span class="price-tag" id="inergiaPrice">0</span>
+                <div class="cooldown" id="inergiaCd">готов</div>
+            </div>
+            <div class="tool-btn" id="btnLuck">
+                <span class="icon">🎲</span> Удача
+                <span class="price-tag" id="luckPrice">0</span>
+                <div class="cooldown" id="luckCd">готов</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== КАЗИНО ===== -->
+    <div class="page" id="page-casino">
+        <div class="casino-title">🎰 Казино FREESLE</div>
+        <div class="casino-sub">Рискни — подними или проиграй</div>
+
+        <div class="game-card" id="gameWheel">
+            <div class="game-name">🎡 Колесо фортуны</div>
+            <div class="game-desc">Шансы: 1.5 (15%), 2 (10%), 5 (5%)</div>
+            <div class="game-controls" style="flex-direction:column; gap:6px; align-items:center;">
+                <div style="display:flex; gap:6px; align-items:center;">
+                    <label style="color:#8a9bb5; font-size:12px;">Ставка:</label>
+                    <input type="number" id="wheelBet" value="1" min="1" max="10" step="1" />
+                    <span style="color:#5a6a8a; font-size:11px;">CAS</span>
+                </div>
+                <div class="wheel-wrapper">
+                    <canvas id="wheelCanvas" width="200" height="200"></canvas>
+                    <div class="wheel-arrow">▼</div>
+                </div>
+                <button class="btn-game" id="wheelBtn">Крутить</button>
+            </div>
+            <div class="game-result" id="wheelResult">Нажми, чтобы крутить</div>
+        </div>
+
+        <div class="game-card" id="gameCoin">
+            <div class="game-name">🪙 F vs C</div>
+            <div class="game-desc">Ставка от 1 CAS. Угадал → x2, нет → проигрыш</div>
+            <div class="game-controls">
+                <input type="number" id="coinBet" value="1" min="1" step="1" />
+                <button class="btn-game" id="coinBtn">F</button>
+                <button class="btn-game" id="coinBtn2">C</button>
+            </div>
+            <div class="coin-flip-container">
+                <div class="coin-flip" id="coinFlip">F</div>
+            </div>
+            <div class="game-result" id="coinResult">Сделай ставку</div>
+        </div>
+
+        <div class="game-card" style="border-color:#2a3a66;">
+            <div class="game-name">🔄 Обмен CAS на FRCOIN</div>
+            <div class="game-desc" id="exchangeRate">1 C = 0 FRC</div>
+            <div class="game-controls">
+                <input type="number" id="exchangeInput" value="1" min="1" step="1" />
+                <button class="btn-game" id="exchangeBtn">Обменять</button>
+            </div>
+            <div class="game-result" id="exchangeResult">Введи количество</div>
+        </div>
+
+        <div class="rules-block">
+            <strong>📌 Правила казино:</strong><br />
+            • Используется только валюта <strong>CAS</strong>. FRCOIN не тратится.<br />
+            • <strong>1 CAS</strong> можно обменять на FRCOIN по курсу, который зависит от баланса.<br />
+            • Казино — игра на удачу.<br />
+            • <strong>CAS — игровая валюта. Не является инвестицией.</strong>
+        </div>
+    </div>
+
+    <!-- ===== ПРОФИЛЬ ===== -->
+    <div class="page" id="page-profile">
+        <div class="profile-header">
+            <div class="profile-avatar" id="profileAvatar">F</div>
+            <div class="profile-name">
+                <span id="profileNick">Игрок</span>
+                <small>ID: <span id="profileId">—</span></small>
+            </div>
+            <button class="profile-bind-btn" id="bindBtn">Привязать</button>
+        </div>
+
+        <div class="profile-stats">
+            <div class="profile-stat"><span class="num" id="profileLevel">1</span><span class="label">Уровень</span></div>
+            <div class="profile-stat"><span class="num" id="profileClicks">0</span><span class="label">Кликов</span></div>
+            <div class="profile-stat"><span class="num" id="profileTime">--</span><span class="label">Время</span></div>
+        </div>
+
+        <div class="profile-referral">
+            <div class="ref-text">👥 Приведи друга — получи <strong>3 CAS</strong></div>
+            <button class="ref-btn" id="copyRefBtn">Скопировать</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ============================================================
+        //  ЗВУКИ
+        // ============================================================
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioCtx;
+        }
+
+        function playSound(type) {
+            try {
+                const ctx = ensureAudio();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                let freq = 600, duration = 0.05, volume = 0.12;
+                switch (type) {
+                    case 'click': freq = 700; duration = 0.04; volume = 0.10; break;
+                    case 'upgrade': freq = 900; duration = 0.08; volume = 0.13; break;
+                    case 'levelup': freq = 600; duration = 0.15; volume = 0.11; osc.frequency.setValueAtTime(600, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(1100, ctx.currentTime + duration); break;
+                    case 'casino_win': freq = 1000; duration = 0.2; volume = 0.14; osc.frequency.setValueAtTime(1000, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(1300, ctx.currentTime + duration); break;
+                    case 'casino_lose': freq = 300; duration = 0.15; volume = 0.08; osc.frequency.setValueAtTime(300, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + duration); break;
+                    default: return;
+                }
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                gain.gain.setValueAtTime(volume, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + duration);
+            } catch (e) { /* ignore */ }
+        }
+
+        // ============================================================
+        //  ЭВОЛЮЦИЯ МОНЕТЫ
+        // ============================================================
+        const COIN_STYLES = [
+            { maxLv: 10, name: 'Медь', bg: 'radial-gradient(circle at 40% 35%, #cd7f32, #7a4a2a)', border: '3px solid #cd7f32', glow: 'rgba(205,127,50,0.15)', letterColor: '#f5deb3', backIcon: '✦' },
+            { maxLv: 20, name: 'Серебро', bg: 'radial-gradient(circle at 40% 35%, #e8e8e8, #a0a0a0)', border: '3px solid #c0c0c0', glow: 'rgba(192,192,192,0.15)', letterColor: '#ffffff', backIcon: '✦' },
+            { maxLv: 30, name: 'Золото', bg: 'radial-gradient(circle at 40% 35%, #fcd34d, #d97706)', border: '3px solid #fbbf24', glow: 'rgba(251,191,36,0.25)', letterColor: '#fff8e7', backIcon: '✦' },
+            { maxLv: 40, name: 'Платина', bg: 'radial-gradient(circle at 40% 35%, #e5e7eb, #9ca3af)', border: '3px solid #d1d5db', glow: 'rgba(209,213,219,0.2)', letterColor: '#f9fafb', backIcon: '✦' },
+            { maxLv: 50, name: 'Алмаз', bg: 'radial-gradient(circle at 30% 30%, #b8e2f8, #38bdf8)', border: '3px solid #7dd3fc', glow: 'rgba(56,189,248,0.3)', letterColor: '#ffffff', backIcon: '💎' },
+            { maxLv: 60, name: 'Изумруд', bg: 'radial-gradient(circle at 40% 35%, #6ee7b7, #059669)', border: '3px solid #34d399', glow: 'rgba(52,211,153,0.25)', letterColor: '#ecfdf5', backIcon: '💚' },
+            { maxLv: 70, name: 'Красный', bg: 'radial-gradient(circle at 40% 35%, #fb923c, #dc2626)', border: '3px solid #f97316', glow: 'rgba(249,115,22,0.3)', letterColor: '#fff7ed', backIcon: '🔥' },
+            { maxLv: 80, name: 'Синий', bg: 'radial-gradient(circle at 40% 35%, #7dd3fc, #0284c7)', border: '3px solid #38bdf8', glow: 'rgba(56,189,248,0.25)', letterColor: '#ecfeff', backIcon: '❄️' },
+            { maxLv: 90, name: 'Чёрный', bg: 'radial-gradient(circle at 40% 35%, #6b7280, #111827)', border: '3px solid #4b5563', glow: 'rgba(75,85,99,0.2)', letterColor: '#f3f4f6', backIcon: '⚫' },
+            { maxLv: 100, name: 'Белый', bg: 'radial-gradient(circle at 40% 35%, #f9fafb, #d1d5db)', border: '3px solid #e5e7eb', glow: 'rgba(255,255,255,0.15)', letterColor: '#111827', backIcon: '⚪' },
+            { maxLv: 110, name: 'Фиолетовый', bg: 'radial-gradient(circle at 40% 35%, #c4b5fd, #6d28d9)', border: '3px solid #8b5cf6', glow: 'rgba(139,92,246,0.25)', letterColor: '#ede9fe', backIcon: '🟣' },
+            { maxLv: Infinity, name: 'Стекло', bg: 'radial-gradient(circle at 30% 30%, rgba(255,255,255,0.25), rgba(255,255,255,0.01))', border: '3px solid rgba(255,255,255,0.15)', glow: 'rgba(255,255,255,0.08)', letterColor: '#ffffff', backIcon: '🔮' }
+        ];
+
+        // ============================================================
+        //  СОСТОЯНИЕ
+        // ============================================================
+        let state = {
+            balance: 0,
+            level: 1,
+            totalClicks: 0,
+            clickLevel: 0,
+            passiveLevel: 0,
+            coffeeActive: false,
+            coffeeTimer: null,
+            coffeeCooldownEnd: null,
+            inergiaActive: false,
+            inergiaTimer: null,
+            inergiaCooldownEnd: null,
+            luckActive: false,
+            luckRemaining: 0,
+            luckMultiplier: 1,
+            luckCooldownEnd: null,
+            baseDelay: 120,
+            lastClickTime: 0,
+            cas: 0,
+            lastCasClaim: 0,
+            gamesPlayed: 0,
+            startTime: Date.now(),
+            isBound: false,
+            tgId: null,
+            tgNick: null
+        };
+
+        // ============================================================
+        //  ВСПОМОГАТЕЛЬНЫЕ
+        // ============================================================
+        function getThreshold(lv) { return Math.floor(80 * Math.pow(1.25, lv - 1)); }
+
+        function getUpgradeBonus(level) {
+            if (level < 16) return 1;
+            if (level < 31) return 3;
+            if (level < 46) return 7;
+            if (level < 61) return 14;
+            return 35;
+        }
+
+        function getClickPower() {
+            let power = 1;
+            for (let i = 0; i < state.clickLevel; i++) power += getUpgradeBonus(i);
+            return power;
+        }
+
+        function getPassiveIncome() {
+            let income = 0;
+            for (let i = 0; i < state.passiveLevel; i++) {
+                if (i < 15) income += 1;
+                else if (i < 30) income += 3;
+                else if (i < 45) income += 7;
+                else if (i < 60) income += 14;
+                else income += 35;
+            }
+            return income;
+        }
+
+        function getClickPrice() {
+            return Math.floor(8 * Math.pow(1.3, state.clickLevel));
+        }
+        function getPassivePrice() {
+            return Math.floor(20 * Math.pow(1.4, state.passiveLevel));
+        }
+
+        function getCoffeePrice() { return Math.floor((180 + state.level * 18) * 1.5); }
+        function getInergiaPrice() { return Math.floor(((80 + state.level * 7) * 2.8) * 2); }
+        function getLuckPrice() { return Math.floor((100 + state.level * 8) * 2.2); }
+
+        function getCurrentDelay() {
+            let delay = state.baseDelay;
+            if (state.inergiaActive) delay *= 0.4;
+            return Math.max(40, delay);
+        }
+
+        function getCoinStyle(level) {
+            for (let s of COIN_STYLES) if (level <= s.maxLv) return s;
+            return COIN_STYLES[COIN_STYLES.length - 1];
+        }
+
+        function getExchangeRate() {
+            return state.balance <= 1000000 ? 5000 : 15000;
+        }
+
+        function formatNum(n) {
+            if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+            if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+            if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+            return Math.floor(n).toString();
+        }
+
+        function getTimePlayed() {
+            const seconds = Math.floor((Date.now() - state.startTime) / 1000);
+            const mins = Math.floor(seconds / 60);
+            const hrs = Math.floor(mins / 60);
+            if (hrs > 0) return `${hrs}ч ${mins % 60}м`;
+            return `${mins}м ${seconds % 60}с`;
+        }
+
+        // ============================================================
+        //  СОХРАНЕНИЕ
+        // ============================================================
+        function saveGame() {
+            try { localStorage.setItem('freesle_save', JSON.stringify(state)); } catch (e) { /* ignore */ }
+        }
+
+        function loadGame() {
+            try {
+                const raw = localStorage.getItem('freesle_save');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    state = { ...state, ...parsed };
+                    return true;
+                }
+            } catch (e) { /* ignore */ }
+            return false;
+        }
+
+        // ============================================================
+        //  ПАРТИКЛЫ
+        // ============================================================
+        function showPassiveParticle(amount) {
+            const scene = document.getElementById('coinScene');
+            const rect = scene.getBoundingClientRect();
+            const x = rect.left + rect.width / 2 + (Math.random() - 0.5) * 80;
+            const y = rect.top + rect.height / 2 - 30 + (Math.random() - 0.5) * 40;
+            const el = document.createElement('div');
+            el.style.cssText = `
+                position: fixed;
+                left: ${x - 20}px;
+                top: ${y - 20}px;
+                color: #fbbf24;
+                font-size: 24px;
+                font-weight: 900;
+                pointer-events: none;
+                z-index: 999;
+                text-shadow: 0 0 30px rgba(251, 191, 36, 0.5);
+                animation: floatUp 0.9s ease-out forwards;
+                opacity: 0;
+            `;
+            el.textContent = `+${amount}`;
+            document.body.appendChild(el);
+            requestAnimationFrame(() => { el.style.opacity = '1'; });
+            setTimeout(() => el.remove(), 950);
+        }
+
+        // ============================================================
+        //  ПАССИВНЫЙ ДОХОД
+        // ============================================================
+        function tickPassive() {
+            const income = getPassiveIncome();
+            if (income > 0) {
+                state.balance += income;
+                showPassiveParticle(income);
+                document.getElementById('balanceDisplay').textContent = formatNum(state.balance);
+                const threshold = getThreshold(state.level + 1);
+                if (state.balance >= threshold) {
+                    state.level++;
+                    playSound('levelup');
+                    updateUI(true);
+                    return;
+                }
+                updateUI(false);
+            } else {
+                updateUI(false);
+            }
+        }
+
+        // ============================================================
+        //  ОБНОВЛЕНИЕ МОНЕТЫ
+        // ============================================================
+        let lastStyleIndex = -1;
+
+        function updateCoin(animate = true) {
+            const style = getCoinStyle(state.level);
+            const front = document.getElementById('coinFront');
+            const logo = document.getElementById('logoF');
+            const glow = document.getElementById('coinGlow');
+            const power = document.getElementById('coinPower');
+            const backIcon = document.getElementById('backIcon');
+            const coin = document.getElementById('coin3d');
+
+            front.style.background = style.bg;
+            front.style.border = style.border;
+            glow.style.background = style.glow;
+            logo.style.color = style.letterColor;
+            logo.style.textShadow = `0 0 40px ${style.letterColor}44, 0 4px 30px rgba(0,0,0,0.7)`;
+            backIcon.textContent = style.backIcon;
+            power.textContent = `+${getClickPower()}`;
+
+            const currentStyleIndex = COIN_STYLES.findIndex(s => s.maxLv === style.maxLv);
+            if (currentStyleIndex !== lastStyleIndex && currentStyleIndex > 0 && animate) {
+                coin.classList.remove('flip');
+                void coin.offsetWidth;
+                coin.classList.add('flip');
+                setTimeout(() => coin.classList.remove('flip'), 1000);
+                lastStyleIndex = currentStyleIndex;
+            }
+            if (style.name === 'Стекло') {
+                coin.classList.add('spin');
+            } else {
+                coin.classList.remove('spin');
+            }
+        }
+
+        // ============================================================
+        //  CAS
+        // ============================================================
+        function getCasReward() {
+            const roll = Math.random() * 100;
+            if (roll < 40) return 1;
+            if (roll < 70) return 2;
+            if (roll < 90) return 3;
+            return 5;
+        }
+
+        function updateCasTimer() {
+            const now = Date.now();
+            const last = state.lastCasClaim || 0;
+            const elapsed = (now - last) / 1000;
+            const remaining = Math.max(0, 3600 - elapsed);
+            const btn = document.getElementById('casClaimBtn');
+            const timer = document.getElementById('casTimer');
+
+            if (remaining <= 0) {
+                btn.disabled = false;
+                btn.textContent = '✅ Забрать';
+                timer.textContent = '🎁 Доступно!';
+            } else {
+                btn.disabled = true;
+                const mins = Math.floor(remaining / 60);
+                const secs = Math.floor(remaining % 60);
+                timer.textContent = `⏳ ${mins}:${secs < 10 ? '0' : ''}${secs}`;
+                btn.textContent = '⏳ Жди';
+            }
+        }
+
+        function claimCas() {
+            const now = Date.now();
+            const last = state.lastCasClaim || 0;
+            if ((now - last) < 3600000) return;
+            const reward = getCasReward();
+            state.cas += reward;
+            state.lastCasClaim = now;
+            playSound('upgrade');
+            updateUI(false);
+            const el = document.createElement('div');
+            el.style.cssText =
+                `position:fixed; top:20%; left:50%; transform:translateX(-50%); background:#1a2a46; border:2px solid #fbbf24; border-radius:16px; padding:12px 24px; color:#fbbf24; font-weight:700; font-size:18px; z-index:999; box-shadow:0 0 60px rgba(251,191,36,0.3); animation:floatUp 1.5s ease-out forwards;`;
+            el.textContent = `🎉 +${reward} C`;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1500);
+        }
+
+        // ============================================================
+        //  МАГАЗИН
+        // ============================================================
+        function renderShop() {
+            const container = document.getElementById('shopContainer');
+            container.innerHTML = '';
+
+            const clickPrice = getClickPrice();
+            const clickBonus = getUpgradeBonus(state.clickLevel);
+            const clickDiv = createShopItem(
+                '👆 Улучшить клик',
+                `+${clickBonus} за ур. (ур. ${state.clickLevel})`,
+                clickPrice,
+                state.balance >= clickPrice,
+                () => {
+                    if (state.balance >= clickPrice) {
+                        state.balance -= clickPrice;
+                        state.clickLevel += 1;
+                        playSound('upgrade');
+                        updateUI(true);
+                    }
+                }
+            );
+            container.appendChild(clickDiv);
+
+            const passPrice = getPassivePrice();
+            const passBonus = getUpgradeBonus(state.passiveLevel);
+            const passDiv = createShopItem(
+                '⛏️ Улучшить пассивку',
+                `+${passBonus}/сек за ур. (ур. ${state.passiveLevel})`,
+                passPrice,
+                state.balance >= passPrice,
+                () => {
+                    if (state.balance >= passPrice) {
+                        state.balance -= passPrice;
+                        state.passiveLevel += 1;
+                        playSound('upgrade');
+                        updateUI(true);
+                    }
+                }
+            );
+            container.appendChild(passDiv);
+        }
+
+        function createShopItem(name, desc, price, canAfford, onBuy) {
+            const div = document.createElement('div');
+            div.className = 'shop-item' + (canAfford ? ' can-afford' : '');
+            div.innerHTML = `
+                <div class="info">
+                    <div class="name">${name}</div>
+                    <div class="desc">${desc}</div>
+                </div>
+                <div class="price">${formatNum(price)} FRC</div>
+            `;
+            div.addEventListener('click', (e) => {
+                e.stopPropagation();
+                onBuy();
+            });
+            return div;
+        }
+
+        // ============================================================
+        //  БУСТЫ
+        // ============================================================
+        function renderTools() {
+            document.getElementById('coffeePrice').textContent = formatNum(getCoffeePrice()) + 'FRC';
+            document.getElementById('inergiaPrice').textContent = formatNum(getInergiaPrice()) + 'FRC';
+            document.getElementById('luckPrice').textContent = formatNum(getLuckPrice()) + 'FRC';
+
+            const btnCoffee = document.getElementById('btnCoffee');
+            const btnInergia = document.getElementById('btnInergia');
+            const btnLuck = document.getElementById('btnLuck');
+
+            const canCoffee = state.balance >= getCoffeePrice() && !state.coffeeActive && !state.coffeeCooldownEnd;
+            const canInergia = state.balance >= getInergiaPrice() && !state.inergiaActive && !state.inergiaCooldownEnd;
+            const canLuck = state.balance >= getLuckPrice() && !state.luckActive && !state.luckCooldownEnd;
+
+            const anyActive = state.coffeeActive || state.inergiaActive || state.luckActive;
+
+            btnCoffee.classList.toggle('can-afford', canCoffee && !anyActive);
+            btnCoffee.classList.toggle('disabled', !(canCoffee && !anyActive));
+            btnInergia.classList.toggle('can-afford', canInergia && !anyActive);
+            btnInergia.classList.toggle('disabled', !(canInergia && !anyActive));
+            btnLuck.classList.toggle('can-afford', canLuck && !anyActive);
+            btnLuck.classList.toggle('disabled', !(canLuck && !anyActive));
+
+            updateBoostTimers();
+        }
+
+        function updateBoostTimers() {
+            const now = Date.now();
+
+            if (state.coffeeActive) {
+                document.getElementById('coffeeCd').textContent = 'активен';
+                document.getElementById('coffeeCd').classList.add('active');
+            } else if (state.coffeeCooldownEnd) {
+                const remaining = Math.max(0, Math.floor((state.coffeeCooldownEnd - now) / 1000));
+                if (remaining > 0) {
+                    const mins = Math.floor(remaining / 60);
+                    const secs = Math.floor(remaining % 60);
+                    document.getElementById('coffeeCd').textContent = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+                    document.getElementById('coffeeCd').classList.remove('active');
+                } else {
+                    state.coffeeCooldownEnd = null;
+                    document.getElementById('coffeeCd').textContent = 'готов';
+                    document.getElementById('coffeeCd').classList.remove('active');
+                }
+            }
+
+            if (state.inergiaActive) {
+                document.getElementById('inergiaCd').textContent = 'активен';
+                document.getElementById('inergiaCd').classList.add('active');
+            } else if (state.inergiaCooldownEnd) {
+                const remaining = Math.max(0, Math.floor((state.inergiaCooldownEnd - now) / 1000));
+                if (remaining > 0) {
+                    const mins = Math.floor(remaining / 60);
+                    const secs = Math.floor(remaining % 60);
+                    document.getElementById('inergiaCd').textContent = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+                    document.getElementById('inergiaCd').classList.remove('active');
+                } else {
+                    state.inergiaCooldownEnd = null;
+                    document.getElementById('inergiaCd').textContent = 'готов';
+                    document.getElementById('inergiaCd').classList.remove('active');
+                }
+            }
+
+            if (state.luckActive) {
+                document.getElementById('luckCd').textContent = `x${state.luckMultiplier} (${state.luckRemaining})`;
+                document.getElementById('luckCd').classList.add('active');
+            } else if (state.luckCooldownEnd) {
+                const remaining = Math.max(0, Math.floor((state.luckCooldownEnd - now) / 1000));
+                if (remaining > 0) {
+                    const mins = Math.floor(remaining / 60);
+                    const secs = Math.floor(remaining % 60);
+                    document.getElementById('luckCd').textContent = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+                    document.getElementById('luckCd').classList.remove('active');
+                } else {
+                    state.luckCooldownEnd = null;
+                    document.getElementById('luckCd').textContent = 'готов';
+                    document.getElementById('luckCd').classList.remove('active');
+                }
+            }
+        }
+
+        let coffeeHoldInterval = null;
+
+        function buyCoffee() {
+            const price = getCoffeePrice();
+            if (state.balance < price || state.coffeeActive || state.coffeeCooldownEnd) return;
+            state.balance -= price;
+            state.coffeeActive = true;
+            document.getElementById('coffeeCd').textContent = 'активен';
+            document.getElementById('coffeeCd').classList.add('active');
+
+            state.coffeeTimer = setTimeout(() => {
+                state.coffeeActive = false;
+                if (coffeeHoldInterval) {
+                    clearInterval(coffeeHoldInterval);
+                    coffeeHoldInterval = null;
+                }
+                document.getElementById('coffeeCd').textContent = '120с';
+                document.getElementById('coffeeCd').classList.remove('active');
+                state.coffeeCooldownEnd = Date.now() + 120000;
+                renderTools();
+                updateUI(false);
+            }, 15000);
+
+            renderTools();
+            updateUI(false);
+            playSound('upgrade');
+        }
+
+        function buyInergia() {
+            const price = getInergiaPrice();
+            if (state.balance < price || state.inergiaActive || state.inergiaCooldownEnd) return;
+            state.balance -= price;
+            state.inergiaActive = true;
+            document.getElementById('inergiaCd').textContent = 'активен';
+            document.getElementById('inergiaCd').classList.add('active');
+
+            state.inergiaTimer = setTimeout(() => {
+                state.inergiaActive = false;
+                document.getElementById('inergiaCd').textContent = '120с';
+                document.getElementById('inergiaCd').classList.remove('active');
+                state.inergiaCooldownEnd = Date.now() + 120000;
+                renderTools();
+                updateUI(false);
+            }, 15000);
+
+            renderTools();
+            updateUI(false);
+            playSound('upgrade');
+        }
+
+        function buyLuck() {
+            const price = getLuckPrice();
+            if (state.balance < price || state.luckActive || state.luckCooldownEnd) return;
+            state.balance -= price;
+            state.luckActive = true;
+            state.luckRemaining = 30;
+            const rand = Math.random();
+            let mult = 2;
+            if (rand < 0.05) mult = 10;
+            else if (rand < 0.15) mult = 5;
+            else if (rand < 0.35) mult = 3;
+            state.luckMultiplier = mult;
+            document.getElementById('luckCd').textContent = `x${mult} (${state.luckRemaining})`;
+            document.getElementById('luckCd').classList.add('active');
+
+            state.luckCooldownEnd = Date.now() + 120000;
+
+            setTimeout(() => {
+                if (state.luckActive) {
+                    state.luckActive = false;
+                    state.luckRemaining = 0;
+                    document.getElementById('luckCd').textContent = '120с';
+                    document.getElementById('luckCd').classList.remove('active');
+                    renderTools();
+                    updateUI(false);
+                }
+            }, 60000);
+
+            renderTools();
+            updateUI(false);
+            playSound('upgrade');
+        }
+
+        // ============================================================
+        //  КЛИК
+        // ============================================================
+        function handleClick(e) {
+            const now = Date.now();
+            const delay = getCurrentDelay();
+            if (now - state.lastClickTime < delay) return;
+            state.lastClickTime = now;
+
+            let power = getClickPower();
+            if (state.luckActive && state.luckRemaining > 0) {
+                power *= state.luckMultiplier;
+                state.luckRemaining--;
+                if (state.luckRemaining <= 0) {
+                    state.luckActive = false;
+                    document.getElementById('luckCd').textContent = '120с';
+                    document.getElementById('luckCd').classList.remove('active');
+                    renderTools();
+                } else {
+                    document.getElementById('luckCd').textContent = `x${state.luckMultiplier} (${state.luckRemaining})`;
+                }
+            }
+
+            state.balance += power;
+            state.totalClicks++;
+            document.getElementById('balanceDisplay').textContent = formatNum(state.balance);
+
+            const threshold = getThreshold(state.level + 1);
+            let levelUp = false;
+            if (state.balance >= threshold) {
+                state.level++;
+                levelUp = true;
+                playSound('levelup');
+            } else {
+                playSound('click');
+            }
+
+            if (levelUp) {
+                const oldStyle = getCoinStyle(state.level - 1);
+                const newStyle = getCoinStyle(state.level);
+                const animateFlip = oldStyle.name !== newStyle.name;
+                updateUI(animateFlip);
+            } else {
+                updateUI(false);
+            }
+
+            const scene = document.getElementById('coinScene');
+            const rect = scene.getBoundingClientRect();
+            const x = e.clientX || rect.left + rect.width / 2;
+            const y = e.clientY || rect.top + rect.height / 2;
+            const el = document.createElement('div');
+            el.style.cssText =
+                `position:fixed; left:${x-20}px; top:${y-20}px; color:#fbbf24; font-size:24px; font-weight:900; pointer-events:none; z-index:999; text-shadow:0 0 30px rgba(251,191,36,0.5); animation:floatUp 0.9s ease-out forwards;`;
+            el.textContent = `+${power}`;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 950);
+        }
+
+        // ============================================================
+        //  УДЕРЖАНИЕ
+        // ============================================================
+        let holdInterval = null;
+
+        function handleHoldStart(e) {
+            const coin = document.getElementById('coin3d');
+            coin.style.transition = 'transform 0.05s ease';
+            coin.style.transform = 'scale(0.92) translateZ(-6px)';
+
+            if (state.coffeeActive) {
+                if (holdInterval) clearInterval(holdInterval);
+                holdInterval = setInterval(() => {
+                    if (!state.coffeeActive) {
+                        clearInterval(holdInterval);
+                        holdInterval = null;
+                        return;
+                    }
+                    const fake = { clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 };
+                    handleClick(fake);
+                }, 30);
+            }
+        }
+
+        function handleHoldEnd(e) {
+            const coin = document.getElementById('coin3d');
+            coin.style.transition = 'transform 0.15s ease';
+            coin.style.transform = 'scale(1) translateZ(0)';
+
+            if (holdInterval) {
+                clearInterval(holdInterval);
+                holdInterval = null;
+            }
+        }
+
+        // ============================================================
+        //  UI ОБНОВЛЕНИЕ
+        // ============================================================
+        function updateUI(animateCoin = false) {
+            document.getElementById('balanceDisplay').textContent = formatNum(state.balance);
+            document.getElementById('levelDisplay').textContent = state.level;
+            const passive = getPassiveIncome();
+            document.getElementById('passiveDisplay').textContent = formatNum(passive);
+
+            const curr = getThreshold(state.level);
+            const next = getThreshold(state.level + 1);
+            const progress = Math.min(100, ((state.balance - curr) / (next - curr)) * 100);
+            document.getElementById('progressFill').style.width = Math.max(0, progress) + '%';
+            document.getElementById('progressFrom').textContent = formatNum(curr);
+            document.getElementById('progressTo').textContent = formatNum(next);
+
+            document.getElementById('casDisplay').textContent = formatNum(state.cas);
+            const rate = getExchangeRate();
+            document.getElementById('exchangeRate').textContent = `1 C = ${formatNum(rate)} FRC`;
+
+            document.getElementById('profileLevel').textContent = state.level;
+            document.getElementById('profileClicks').textContent = formatNum(state.totalClicks);
+            document.getElementById('profileTime').textContent = getTimePlayed();
+
+            const bindBtn = document.getElementById('bindBtn');
+            if (state.isBound) {
+                bindBtn.textContent = '✅ Привязан';
+                bindBtn.classList.add('bound');
+                document.getElementById('profileNick').textContent = state.tgNick || 'Игрок';
+                document.getElementById('profileId').textContent = state.tgId || '—';
+            } else {
+                bindBtn.textContent = 'Привязать';
+                bindBtn.classList.remove('bound');
+            }
+
+            updateCoin(animateCoin);
+            renderShop();
+            renderTools();
+            updateCasTimer();
+            saveGame();
+        }
+
+        // ============================================================
+        //  ТАЙМЕРЫ
+        // ============================================================
+        function updateTimers() {
+            updateBoostTimers();
+            updateCasTimer();
+            renderTools();
+            document.getElementById('profileTime').textContent = getTimePlayed();
+        }
+
+        // ============================================================
+        //  РЕФЕРАЛКА
+        // ============================================================
+        function copyRefLink() {
+            const link = `https://t.me/freesle_bot?start=ref_${state.totalClicks}`;
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(link).then(() => {
+                    const btn = document.getElementById('copyRefBtn');
+                    btn.textContent = '✅';
+                    setTimeout(() => btn.textContent = 'Скопировать', 1500);
+                }).catch(() => {
+                    prompt('Скопируй ссылку:', link);
+                });
+            } else {
+                prompt('Скопируй ссылку:', link);
+            }
+        }
+
+        // ============================================================
+        //  ПРИВЯЗКА
+        // ============================================================
+        function bindAccount() {
+            if (state.isBound) return;
+            const tg = window.Telegram?.WebApp;
+            if (tg) {
+                const user = tg.initDataUnsafe?.user;
+                if (user) {
+                    state.isBound = true;
+                    state.tgId = user.id;
+                    state.tgNick = user.username || user.first_name || 'Игрок';
+                    document.getElementById('profileAvatar').innerHTML = `<img src="${user.photo_url || ''}" />`;
+                    if (!user.photo_url) {
+                        document.getElementById('profileAvatar').textContent = (user.first_name || 'F')[0].toUpperCase();
+                    }
+                    updateUI(false);
+                    return;
+                }
+            }
+            state.isBound = true;
+            state.tgId = '123456';
+            state.tgNick = 'Тест_Игрок';
+            updateUI(false);
+            alert('🔗 Привязка выполнена (тестовый режим)');
+        }
+
+        // ============================================================
+        //  КАЗИНО
+        // ============================================================
+        const sectorValues = [];
+        for (let i = 0; i < 14; i++) sectorValues.push(0);
+        for (let i = 0; i < 3; i++) sectorValues.push(1.5);
+        for (let i = 0; i < 2; i++) sectorValues.push(2);
+        for (let i = 0; i < 1; i++) sectorValues.push(5);
+
+        const segmentCountNew = 20;
+        const arcSizeNew = (2 * Math.PI) / segmentCountNew;
+        const darkColorsNew = [];
+        for (let i = 0; i < 20; i++) {
+            darkColorsNew.push(i % 2 === 0 ? '#1a2a46' : '#2a3a66');
+        }
+
+        let wheelAngle = 0;
+        let isSpinning = false;
+        const wheelCanvas = document.getElementById('wheelCanvas');
+        const ctx = wheelCanvas.getContext('2d');
+
+        function drawWheel(rotation) {
+            const cx = 100, cy = 100, r = 90;
+            ctx.clearRect(0, 0, 200, 200);
+            for (let i = 0; i < segmentCountNew; i++) {
+                const start = rotation + i * arcSizeNew;
+                const end = start + arcSizeNew;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, r, start, end);
+                ctx.closePath();
+                ctx.fillStyle = darkColorsNew[i % darkColorsNew.length];
+                ctx.fill();
+                ctx.strokeStyle = '#0b111f';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                const mid = start + arcSizeNew / 2;
+                const textX = cx + (r * 0.5) * Math.cos(mid);
+                const textY = cy + (r * 0.5) * Math.sin(mid);
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = 'bold 14px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('?', textX, textY);
+            }
+            ctx.beginPath();
+            ctx.arc(cx, cy, 10, 0, 2 * Math.PI);
+            ctx.fillStyle = '#0b111f';
+            ctx.fill();
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        drawWheel(wheelAngle);
+
+        function spinWheel() {
+            if (isSpinning) return;
+            let bet = parseInt(document.getElementById('wheelBet').value) || 1;
+            if (bet < 1) bet = 1;
+            if (bet > 10) bet = 10;
+            document.getElementById('wheelBet').value = bet;
+
+            if (state.cas < bet) {
+                document.getElementById('wheelResult').textContent = '❌ Недостаточно CAS!';
+                document.getElementById('wheelResult').className = 'game-result lose';
+                return;
+            }
+            state.cas -= bet;
+            isSpinning = true;
+            document.getElementById('wheelBtn').disabled = true;
+
+            const winIndex = Math.floor(Math.random() * segmentCountNew);
+            const winValue = sectorValues[winIndex];
+            const winAmount = Math.floor(bet * winValue);
+
+            const targetAngle = -Math.PI / 2 - winIndex * arcSizeNew - arcSizeNew / 2;
+            const extraSpins = 5 + Math.random() * 4;
+            const totalRotation = extraSpins * 2 * Math.PI + targetAngle - wheelAngle % (2 * Math.PI);
+            const finalAngle = wheelAngle + totalRotation;
+            const duration = 3000 + Math.random() * 1000;
+            const startTime = performance.now();
+            const startAngle = wheelAngle;
+
+            function animateWheel(time) {
+                const elapsed = time - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const ease = 1 - Math.pow(1 - progress, 3);
+                const currentAngle = startAngle + totalRotation * ease;
+                wheelAngle = currentAngle;
+                drawWheel(currentAngle);
+                if (progress < 1) {
+                    requestAnimationFrame(animateWheel);
+                } else {
+                    wheelAngle = finalAngle;
+                    drawWheel(finalAngle);
+                    isSpinning = false;
+                    document.getElementById('wheelBtn').disabled = false;
+
+                    state.cas += winAmount;
+                    state.gamesPlayed++;
+                    const resultText = winAmount > bet ? `🎉 Выиграл ${formatNum(winAmount)} C (x${winValue})` :
+                        winAmount === bet ? `😐 Вернул свои (x${winValue})` :
+                        `💸 Проиграл ${formatNum(bet)} C (x${winValue})`;
+                    document.getElementById('wheelResult').textContent = resultText;
+                    document.getElementById('wheelResult').className = 'game-result ' + (winAmount > bet ? 'win' : winAmount === bet ? '' : 'lose');
+                    if (winAmount > bet) playSound('casino_win');
+                    else if (winAmount < bet) playSound('casino_lose');
+                    updateUI(false);
+                }
+            }
+            requestAnimationFrame(animateWheel);
+        }
+
+        // Орёл/Решка
+        const coinFlip = document.getElementById('coinFlip');
+        let isFlipping = false;
+
+        function flipCoin(choice) {
+            if (isFlipping) return;
+            const bet = parseInt(document.getElementById('coinBet').value) || 1;
+            if (bet < 1) { alert('Минимальная ставка 1 CAS'); return; }
+            if (state.cas < bet) {
+                document.getElementById('coinResult').textContent = '❌ Недостаточно CAS!';
+                document.getElementById('coinResult').className = 'game-result lose';
+                return;
+            }
+            state.cas -= bet;
+            isFlipping = true;
+            document.getElementById('coinBtn').disabled = true;
+            document.getElementById('coinBtn2').disabled = true;
+
+            const result = Math.random() < 0.5 ? 'F' : 'C';
+            const won = choice === result;
+            const winAmount = won ? bet * 2 : 0;
+            const rotations = 3 + Math.random() * 2;
+            const totalDeg = rotations * 360;
+            const finalDeg = result === 'F' ? 0 : 180;
+            const startDeg = 0;
+            const duration = 1000;
+            const startTime = performance.now();
+
+            function animateFlip(time) {
+                const elapsed = time - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const ease = 1 - Math.pow(1 - progress, 3);
+                const currentDeg = startDeg + totalDeg * ease + finalDeg * ease;
+                coinFlip.style.transform = `rotateX(${currentDeg}deg)`;
+                if (progress < 1) {
+                    requestAnimationFrame(animateFlip);
+                } else {
+                    coinFlip.style.transform = `rotateX(${finalDeg}deg)`;
+                    coinFlip.textContent = result;
+                    state.cas += winAmount;
+                    state.gamesPlayed++;
+                    const resultText = won ? `🎉 Выпал ${result}! Ты выиграл ${formatNum(winAmount)} C` :
+                        `😞 Выпал ${result}. Ты проиграл ${formatNum(bet)} C`;
+                    document.getElementById('coinResult').textContent = resultText;
+                    document.getElementById('coinResult').className = 'game-result ' + (won ? 'win' : 'lose');
+                    if (won) playSound('casino_win');
+                    else playSound('casino_lose');
+                    isFlipping = false;
+                    document.getElementById('coinBtn').disabled = false;
+                    document.getElementById('coinBtn2').disabled = false;
+                    updateUI(false);
+                }
+            }
+            requestAnimationFrame(animateFlip);
+        }
+
+        // Обмен
+        function exchangeCas() {
+            const amount = parseInt(document.getElementById('exchangeInput').value) || 1;
+            if (amount < 1) { alert('Минимум 1 CAS'); return; }
+            if (state.cas < amount) {
+                document.getElementById('exchangeResult').textContent = '❌ Недостаточно CAS!';
+                document.getElementById('exchangeResult').className = 'game-result lose';
+                return;
+            }
+            const rate = getExchangeRate();
+            const received = amount * rate;
+            state.cas -= amount;
+            state.balance += received;
+            state.gamesPlayed++;
+            document.getElementById('exchangeResult').textContent = `✅ Обменял ${amount} C → +${formatNum(received)} FRC`;
+            document.getElementById('exchangeResult').className = 'game-result win';
+            playSound('upgrade');
+            updateUI(false);
+        }
+
+        // ============================================================
+        //  ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК
+        // ============================================================
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+            document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + tabName));
+        }
+
+        // ============================================================
+        //  СБРОС
+        // ============================================================
+        function resetGame() {
+            if (confirm('Сбросить прогресс в Freesle?')) {
+                localStorage.removeItem('freesle_save');
+                location.reload();
+            }
+        }
+
+        // ============================================================
+        //  ИНИЦИАЛИЗАЦИЯ
+        // ============================================================
+        function init() {
+            loadGame();
+
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+            });
+
+            const hitbox = document.getElementById('coinHitbox');
+            hitbox.addEventListener('click', handleClick);
+            hitbox.addEventListener('mousedown', handleHoldStart);
+            hitbox.addEventListener('mouseup', handleHoldEnd);
+            hitbox.addEventListener('mouseleave', handleHoldEnd);
+            hitbox.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                const touch = e.touches[0];
+                if (touch) {
+                    handleClick({ clientX: touch.clientX, clientY: touch.clientY });
+                }
+                handleHoldStart(e);
+            });
+            hitbox.addEventListener('touchend', handleHoldEnd);
+            hitbox.addEventListener('touchcancel', handleHoldEnd);
+
+            document.getElementById('btnCoffee').addEventListener('click', buyCoffee);
+            document.getElementById('btnInergia').addEventListener('click', buyInergia);
+            document.getElementById('btnLuck').addEventListener('click', buyLuck);
+
+            document.getElementById('casClaimBtn').addEventListener('click', claimCas);
+
+            document.getElementById('wheelBtn').addEventListener('click', spinWheel);
+            document.getElementById('coinBtn').addEventListener('click', () => flipCoin('F'));
+            document.getElementById('coinBtn2').addEventListener('click', () => flipCoin('C'));
+            document.getElementById('exchangeBtn').addEventListener('click', exchangeCas);
+
+            document.getElementById('copyRefBtn').addEventListener('click', copyRefLink);
+            document.getElementById('bindBtn').addEventListener('click', bindAccount);
+
+            const resetBtn = document.getElementById('resetBtn');
+            if (resetBtn) resetBtn.addEventListener('click', resetGame);
+
+            if (!document.getElementById('floatStyle')) {
+                const style = document.createElement('style');
+                style.id = 'floatStyle';
+                style.textContent =
+                    `@keyframes floatUp { 0% { opacity:1; transform:translateY(0) scale(0.6); } 100% { opacity:0; transform:translateY(-120px) scale(1.3); } }`;
+                document.head.appendChild(style);
+            }
+
+            updateCoin(false);
+            updateUI(false);
+
+            setInterval(tickPassive, 1000);
+            setInterval(saveGame, 10000);
+            setInterval(updateTimers, 1000);
+
+            setTimeout(updateCasTimer, 100);
+
+            if (window.Telegram?.WebApp) {
+                const tg = window.Telegram.WebApp;
+                tg.ready();
+                const user = tg.initDataUnsafe?.user;
+                if (user) {
+                    state.isBound = true;
+                    state.tgId = user.id;
+                    state.tgNick = user.username || user.first_name || 'Игрок';
+                    if (user.photo_url) {
+                        document.getElementById('profileAvatar').innerHTML = `<img src="${user.photo_url}" />`;
+                    } else {
+                        document.getElementById('profileAvatar').textContent = (user.first_name || 'F')[0].toUpperCase();
+                    }
+                    updateUI(false);
+                }
+            }
+        }
+
+        init();
+    })();
+</script>
+</body>
+</html>
